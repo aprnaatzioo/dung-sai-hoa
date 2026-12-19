@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ôn Tập Hóa 12 - Đúng / Sai</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 24px 16px;
+      background: #f1f5f9; color: #0f172a;
+      display: flex; justify-content: center;
+    }
+    .card {
+      width: 100%; max-width: 760px;
+      background: #fff; border-radius: 14px;
+      padding: 24px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .top-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-size: 14px; color: #475569;
+    }
+    .badge {
+      display: inline-block; font-size: 12px; font-weight: 600;
+      padding: 3px 10px; border-radius: 999px;
+      background: #e0f2fe; color: #0369a1; margin-bottom: 8px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .question { font-size: 17px; font-weight: 600; margin: 8px 0 16px; line-height: 1.55; white-space: pre-line; }
+    .options { display: grid; gap: 10px; }
+    button.opt {
+      text-align: left; padding: 12px 14px; font-size: 15px;
+      border: 1.5px solid #cbd5e1; border-radius: 10px;
+      background: #fff; color: #0f172a; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.opt:hover:not(:disabled) { border-color: #2563eb; background: #eff6ff; }
+    button.opt.correct { border-color: #16a34a; background: #dcfce7; color: #14532d; font-weight: 600; }
+    button.opt.wrong { border-color: #dc2626; background: #fee2e2; color: #7f1d1d; }
+    button.opt:disabled { cursor: default; }
+    .explain {
+      margin-top: 14px; padding: 12px 14px;
+      background: #f8fafc; border-left: 4px solid #2563eb;
+      border-radius: 6px; font-size: 14px; line-height: 1.55;
+      display: none; white-space: pre-line;
+    }
+    .actions { margin-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    button.primary {
+      padding: 10px 18px; border: none; border-radius: 8px;
+      background: #2563eb; color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: #1d4ed8; }
+    button.primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    button.secondary {
+      padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: #fff; color: #334155; font-size: 14px; font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary:hover { background: #f8fafc; }
+    .result { text-align: center; padding: 20px 0; }
+    .score { font-size: 36px; font-weight: 700; color: #2563eb; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-bar">
+      <h1>Ôn Tập Hóa 12 - Đúng / Sai</h1>
+      <button id="shuffle-btn" class="secondary" style="padding: 7px 12px; font-size: 13px;">🔀 Trộn lại</button>
+    </div>
+
+    <div id="quiz-box">
+      <div class="header">
+        <span id="progress">Câu 1 / 1</span>
+        <span id="score-live">Điểm: 0</span>
+      </div>
+      <span id="type-badge" class="badge"></span>
+      <div id="question" class="question"></div>
+      <div id="answer-area"></div>
+      <div id="explain" class="explain"></div>
+      <div class="actions">
+        <button id="prev-btn" class="secondary">Câu trước</button>
+        <button id="next-btn" class="primary" disabled>Câu tiếp theo</button>
+      </div>
+    </div>
+
+    <div id="result-box" class="result" style="display:none;">
+      <h2>Hoàn thành!</h2>
+      <div class="score" id="final-score"></div>
+      <p id="final-msg"></p>
+      <button id="retry-btn" class="primary">🔀 Trộn lại & Làm từ đầu</button>
+    </div>
+  </div>
+
+  <script>
+    const PART_KEY = "tf";
+    const BADGE_LABEL = "Đúng / Sai";
+    const questions = [
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Thí nghiệm tạo phức của methylamine (B1: CuSO4 0,1 M; B2: thêm từ từ methylamine 0,1 M, lắc đều).\nÝ a) Sau bước 1 thu được kết tủa xanh lam.",
+    "answer": false,
+    "explain": "Ở bước 1 chưa có base nên dung dịch CuSO4 giữ màu xanh lam, chưa có kết tủa."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Thí nghiệm tạo phức của methylamine (B1: CuSO4 0,1 M; B2: thêm từ từ methylamine 0,1 M).\nÝ b) Sau bước 2 thu được dung dịch trong suốt, không màu.",
+    "answer": false,
+    "explain": "Sau bước 2 thu được kết tủa xanh lam rồi tan tạo dung dịch màu xanh lam."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Thí nghiệm tạo phức của methylamine.\nÝ c) Nếu thay methylamine bằng ethylamine thì hiện tượng quan sát được sau bước 2 không đổi.",
+    "answer": true,
+    "explain": "Ethylamine cũng tạo kết tủa xanh lam rồi tan thành dung dịch xanh lam."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Thí nghiệm tạo phức của methylamine.\nÝ d) Phản ứng trên thể hiện tính base của methylamine.",
+    "answer": false,
+    "explain": "Thể hiện khả năng tạo phức của amine."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về aniline:\nÝ a) Aniline là hợp chất amine.",
+    "answer": true,
+    "explain": "Aniline (C6H5NH2) là amine thơm."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về aniline:\nÝ b) Ở điều kiện thường, aniline là chất lỏng, ít tan trong nước.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về aniline:\nÝ c) Aniline tác dụng với nitrous acid ở 0-5°C tạo thành phenol.",
+    "answer": false,
+    "explain": "Tạo muối diazonium ở 0-5°C."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về aniline:\nÝ d) Do ảnh hưởng của nhóm –NH2, aniline dễ tham gia phản ứng thế nguyên tử H của vòng benzene hơn so với benzene.",
+    "answer": true,
+    "explain": "Nhóm -NH2 hoạt hóa vòng benzene."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về amphetamine (C6H5-CH2-CH(NH2)-CH3):\nÝ a) Ở liều điều trị, amphetamine có thể gây ra các hiệu ứng cảm xúc và nhận thức như sảng khoái, tăng sự tỉnh táo.",
+    "answer": true,
+    "explain": "Đúng theo thông tin đề bài."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về amphetamine (C6H5-CH2-CH(NH2)-CH3):\nÝ b) Amphetamine thuộc loại alkylamine và là amine bậc hai.",
+    "answer": false,
+    "explain": "Là amine bậc một."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về amphetamine (C6H5-CH2-CH(NH2)-CH3):\nÝ c) Phản ứng với HNO2 ở nhiệt độ thường giải phóng khí N2 và một alcohol bậc một.",
+    "answer": false,
+    "explain": "Tạo alcohol bậc hai."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về amphetamine (C9H13N, M = 135):\nÝ d) Phần trăm khối lượng của nguyên tố nitrogen trong amphetamine bằng khoảng 10,37%.",
+    "answer": true,
+    "explain": "%N = 14 / 135 ≈ 10,37%."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Phân loại amine:\nÝ a) Alkylamine là amine có nhóm –NH2 liên kết với gốc alkyl.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Phân loại amine:\nÝ b) Arylamine là amine có nhóm amine liên kết trực tiếp với nguyên tử C của vòng benzene.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Phân loại amine:\nÝ c) CH3NH2, CH3CH2NHCH3, CH3CH2CH2NH2 đều là alkylamine.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Phân loại amine:\nÝ d) C6H5NH2, C6H5CH2NH2 đều là arylamine.",
+    "answer": false,
+    "explain": "C6H5CH2NH2 không gắn trực tiếp vòng benzene."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về nicotine (C10H14N2, M = 162):\nÝ a) Nicotine là hợp chất amine.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về nicotine (C10H14N2):\nÝ b) Trong phân tử nicotine có chứa nhóm chức amine bậc ba.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Về nicotine (C10H14N2, M = 162):\nÝ c) Phần trăm nitrogen trong hợp chất nicotine là 17,8%.",
+    "answer": false,
+    "explain": "%N = 28 / 162 ≈ 17,28%."
+  },
+  {
+    "type": "tf",
+    "topic": "II.1 Amine",
+    "q": "Số liệu (0,2% năm 2015 -> 3,6% năm 2020):\nÝ d) Tỉ lệ sử dụng tăng khoảng 18 lần.",
+    "answer": true,
+    "explain": "3,6 / 0,2 = 18."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về amino acid:\nÝ a) Ở điều kiện thường, amino acid là chất lỏng hoặc rắn.",
+    "answer": false,
+    "explain": "Là chất rắn kết tinh."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về amino acid:\nÝ b) Ở dạng kết tinh, amino acid có màu trắng.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về amino acid:\nÝ c) Tồn tại chủ yếu ở dạng ion lưỡng cực.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về amino acid:\nÝ d) Nhiệt độ nóng chảy cao và tan tốt trong nước vì tồn tại dạng ion lưỡng cực.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về valine (C5H11NO2, M = 117):\nÝ a) Valine thuộc loại ε-amino acid.",
+    "answer": false,
+    "explain": "Valine là α-amino acid."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về valine:\nÝ b) Tác dụng HCl thu được muối C5H12NO2Cl.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về valine:\nÝ c) Ở pH = 6, Val tồn tại chủ yếu dạng cation, di chuyển về cực âm.",
+    "answer": false,
+    "explain": "Ở pH ≈ 6, Val tồn tại chủ yếu dạng ion lưỡng cực."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về valine:\nÝ d) %H trong valine là 9,4%.",
+    "answer": true,
+    "explain": "11 / 117 ≈ 9,4%."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về isoleucine (C6H13NO2, M = 131):\nÝ a) Isoleucine là α-amino acid.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về isoleucine:\nÝ b) Tên thay thế là 2-amino-3-methylpentanoic acid.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về isoleucine:\nÝ c) Tác dụng NaOH thu được muối C6H13O2NNa.",
+    "answer": false,
+    "explain": "Công thức đúng là C6H12NO2Na."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Về isoleucine:\nÝ d) %C trong isoleucine là 54,96%.",
+    "answer": true,
+    "explain": "72 / 131 ≈ 54,96%."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Xét phân tử valine:\nÝ a) Công thức thu gọn là (CH3)2CH–CH(NH2)COOH.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Xét phân tử valine:\nÝ b) Tồn tại chủ yếu dạng ion lưỡng cực.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Xét phân tử valine:\nÝ c) Khi ở dạng kết tinh có màu trắng (theo đáp án đề).",
+    "answer": false,
+    "explain": "Theo hướng dẫn giải đề: không màu."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Xét phân tử valine:\nÝ d) Valine có tính lưỡng tính.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Amino acid A + CH3OH -> ester B (M_B = 89):\nÝ a) Phân tử khối của B là 89.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Amino acid A + CH3OH -> ester B (M_B = 89):\nÝ b) A có tên thông thường là alanine.",
+    "answer": false,
+    "explain": "A là glycine."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Amino acid A + CH3OH -> ester B:\nÝ c) Phản ứng do nhóm -COOH gây nên.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.2 Amino acid",
+    "q": "Amino acid A + CH3OH -> ester B:\nÝ d) Công thức của B là H2N–CH2–COOC2H5.",
+    "answer": false,
+    "explain": "Đúng là H2N–CH2–COOCH3."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về peptide:\nÝ a) Mỗi peptide mạch hở bắt đầu bằng đầu C và kết thúc bằng đầu N.",
+    "answer": false,
+    "explain": "Bắt đầu bằng đầu N, kết thúc bằng đầu C."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về peptide:\nÝ b) Ala-Gly-Gly là một tripeptide.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về peptide:\nÝ c) Tripeptide Gly-Ala-Val có 3 liên kết peptide.",
+    "answer": false,
+    "explain": "Chỉ có 2 liên kết peptide."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về peptide:\nÝ d) Gly-Ala-Ala-Val có amino acid đầu C là Val.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về protein:\nÝ a) Bị thủy phân bởi acid, base hoặc enzyme.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về protein:\nÝ b) Thủy phân hoàn toàn thu được các α-amino acid.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về protein:\nÝ c) Tác dụng với Cu(OH)2/OH– thu được dung dịch màu vàng.",
+    "answer": false,
+    "explain": "Thu được màu tím."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về protein:\nÝ d) Tác dụng với HNO3 đặc thu được chất rắn màu vàng.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Cho dipeptide Gly–Glu (C7H12N2O5, M = 204):\nÝ a) X thuộc loại dipeptide.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Cho dipeptide Gly–Glu:\nÝ b) Thủy phân trong HCl thu được hai α–amino acid.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Cho dipeptide Gly–Glu:\nÝ c) X có phản ứng màu biuret.",
+    "answer": false,
+    "explain": "Dipeptide không có phản ứng biuret."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Cho dipeptide Gly–Glu:\nÝ d) Phần trăm khối lượng oxygen trong X là 39,2%.",
+    "answer": true,
+    "explain": "80 / 204 ≈ 39,22%."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Thí nghiệm biuret (B1: NaOH 30% + CuSO4 2%; B2: lòng trắng trứng):\nÝ a) Sau bước 1 thu được dung dịch xanh lam.",
+    "answer": false,
+    "explain": "Thu được kết tủa xanh lam."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Thí nghiệm biuret:\nÝ b) Sau bước 2 thu được dung dịch màu tím.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Thí nghiệm biuret:\nÝ c) Thay lòng trắng trứng bằng dipeptide thì hiện tượng không đổi.",
+    "answer": false,
+    "explain": "Dipeptide không phản ứng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Thí nghiệm biuret:\nÝ d) Có thể dùng phân biệt lòng trắng trứng với dipeptide.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Vai trò của protein:\nÝ a) Xây dựng tế bào, vận chuyển các chất.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Vai trò của protein:\nÝ b) Điều hòa trao đổi chất, xúc tác sinh hóa.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Vai trò của protein:\nÝ c) Giúp thủy phân và tiêu hóa thức ăn.",
+    "answer": false,
+    "explain": "Theo đáp án đề: Sai."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Vai trò của protein:\nÝ d) Nguồn thức ăn chính bổ sung năng lượng và amino acid.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về enzyme:\nÝ a) Xúc tác enzyme có tính chọn lọc cao.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về enzyme:\nÝ b) Tốc độ xúc tác enzyme bằng xúc tác hóa học.",
+    "answer": false,
+    "explain": "Nhanh hơn rất nhiều."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về enzyme:\nÝ c) Dùng trong sản xuất, bảo quản, chế biến thực phẩm.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.3 Peptide - Protein",
+    "q": "Về enzyme:\nÝ d) Dùng định lượng, chẩn đoán trong y học.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer:\nÝ a) Monomer là phân tử nhỏ kết hợp tạo polymer.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer:\nÝ b) Polymer có khối lượng phân tử nhỏ.",
+    "answer": false,
+    "explain": "Có khối lượng phân tử rất lớn."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer:\nÝ c) Hầu hết rắn, không bay hơi, không tan trong nước.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer:\nÝ d) Khối lượng phân tử rất lớn do nhiều mắt xích liên kết.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Polymer X ký hiệu số 5 (PP):\nÝ a) Tổng hợp từ trùng hợp pent-1-ene.",
+    "answer": false,
+    "explain": "Từ propene."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Polymer X (PP):\nÝ b) Đựng nước sôi không bị biến dạng.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Polymer X (PP):\nÝ c) Thuộc loại polymer nhiệt dẻo.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Polymer X (PP):\nÝ d) Thuộc loại nhựa có thể tái chế.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Tổng hợp polymer:\nÝ a) Trùng hợp giải phóng phân tử nhỏ (H2O).",
+    "answer": false,
+    "explain": "Đó là trùng ngưng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Tổng hợp polymer:\nÝ b) Monomer trùng hợp thường có liên kết đôi hoặc vòng kém bền.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Tổng hợp polymer:\nÝ c) PE, PP, PS điều chế bằng trùng hợp.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Tổng hợp polymer:\nÝ d) Trùng ngưng ε-aminocaproic acid thu được polycaproamide.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer và tơ:\nÝ a) Sợi bông, tơ tằm là polymer thiên nhiên.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer và tơ:\nÝ b) Tơ visco, tơ cellulose acetate là tơ bán tổng hợp.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer và tơ:\nÝ c) PE và PVC là sản phẩm trùng hợp.",
+    "answer": true,
+    "explain": "Đúng."
+  },
+  {
+    "type": "tf",
+    "topic": "II.4 Polymer",
+    "q": "Về polymer và tơ:\nÝ d) Tơ nylon–6,6 điều chế từ hexamethylenediamine và acetic acid.",
+    "answer": false,
+    "explain": "Từ adipic acid."
+  }
+];
+
+    let activeQuestions = [];
+    let current = 0;
+    let score = 0;
+    const answeredMap = new Map();
+
+    const shuffleBtn = document.getElementById("shuffle-btn");
+    const quizBox = document.getElementById("quiz-box");
+    const resultBox = document.getElementById("result-box");
+    const progressEl = document.getElementById("progress");
+    const scoreLiveEl = document.getElementById("score-live");
+    const badgeEl = document.getElementById("type-badge");
+    const questionEl = document.getElementById("question");
+    const answerArea = document.getElementById("answer-area");
+    const explainEl = document.getElementById("explain");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showExplain(item) {
+      if (item.explain) {
+        explainEl.textContent = "Giải thích: " + item.explain;
+        explainEl.style.display = "block";
+      }
+      nextBtn.disabled = false;
+    }
+
+    function renderQuestion() {
+      const item = activeQuestions[current];
+      const saved = answeredMap.get(item);
+
+      progressEl.textContent = `Câu ${current + 1} / ${activeQuestions.length}`;
+      scoreLiveEl.textContent = `Điểm: ${score} / ${answeredMap.size}`;
+      badgeEl.textContent = `${item.topic ? item.topic + " • " : ""}${BADGE_LABEL}`;
+      questionEl.textContent = item.q;
+      answerArea.innerHTML = "";
+      explainEl.style.display = "none";
+      explainEl.textContent = "";
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = !saved;
+      nextBtn.textContent = current === activeQuestions.length - 1 ? "Xem kết quả" : "Câu tiếp theo";
+
+      if (PART_KEY === "mcq") {
+        const box = document.createElement("div");
+        box.className = "options";
+        item.options.forEach((text, index) => {
+          const btn = document.createElement("button");
+          btn.className = "opt";
+          btn.textContent = `${String.fromCharCode(65 + index)}. ${text}`;
+          if (saved) {
+            btn.disabled = true;
+            if (index === item.answer) btn.classList.add("correct");
+            if (index === saved.selected && index !== item.answer) btn.classList.add("wrong");
+          } else {
+            btn.onclick = () => {
+              const allBtns = box.querySelectorAll("button.opt");
+              allBtns.forEach(b => (b.disabled = true));
+              const isCorrect = index === item.answer;
+              if (isCorrect) {
+                btn.classList.add("correct");
+                score++;
+              } else {
+                btn.classList.add("wrong");
+                allBtns[item.answer].classList.add("correct");
+              }
+              answeredMap.set(item, { selected: index, isCorrect });
+              scoreLiveEl.textContent = `Điểm: ${score} / ${answeredMap.size}`;
+              showExplain(item);
+            };
+          }
+          box.appendChild(btn);
+        });
+        answerArea.appendChild(box);
+        if (saved) showExplain(item);
+      } else {
+        const box = document.createElement("div");
+        box.className = "options";
+        [
+          { label: "Đúng", val: true },
+          { label: "Sai", val: false }
+        ].forEach((choice) => {
+          const btn = document.createElement("button");
+          btn.className = "opt";
+          btn.textContent = choice.label;
+          if (saved) {
+            btn.disabled = true;
+            if (choice.val === item.answer) btn.classList.add("correct");
+            if (choice.val === saved.selected && choice.val !== item.answer) btn.classList.add("wrong");
+          } else {
+            btn.onclick = () => {
+              const allBtns = box.querySelectorAll("button.opt");
+              allBtns.forEach(b => (b.disabled = true));
+              const isCorrect = choice.val === item.answer;
+              if (isCorrect) {
+                btn.classList.add("correct");
+                score++;
+              } else {
+                btn.classList.add("wrong");
+                allBtns[item.answer ? 0 : 1].classList.add("correct");
+              }
+              answeredMap.set(item, { selected: choice.val, isCorrect });
+              scoreLiveEl.textContent = `Điểm: ${score} / ${answeredMap.size}`;
+              showExplain(item);
+            };
+          }
+          box.appendChild(btn);
+        });
+        answerArea.appendChild(box);
+        if (saved) showExplain(item);
+      }
+    }
+
+    function startQuiz(shouldShuffle = true) {
+      activeQuestions = shouldShuffle ? shuffleArray(questions) : [...questions];
+      current = 0;
+      score = 0;
+      answeredMap.clear();
+      resultBox.style.display = "none";
+      quizBox.style.display = "block";
+      renderQuestion();
+    }
+
+    prevBtn.onclick = () => {
+      if (current > 0) {
+        current--;
+        renderQuestion();
+      }
+    };
+
+    nextBtn.onclick = () => {
+      if (current < activeQuestions.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        quizBox.style.display = "none";
+        resultBox.style.display = "block";
+        document.getElementById("final-score").textContent = `${score} / ${activeQuestions.length}`;
+        const percent = Math.round((score / activeQuestions.length) * 100);
+        document.getElementById("final-msg").textContent =
+          `Bạn trả lời đúng ${percent}% số câu hỏi (${answeredMap.size}/${activeQuestions.length} câu đã làm).`;
+      }
+    };
+
+    shuffleBtn.onclick = () => startQuiz(true);
+    document.getElementById("retry-btn").onclick = () => startQuiz(true);
+
+    startQuiz(true);
+  </script>
+</body>
+</html>
